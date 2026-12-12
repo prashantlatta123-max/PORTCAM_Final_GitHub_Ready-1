@@ -1,0 +1,46 @@
+name: Build PORTCAM Final APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Bootstrap Gradle Wrapper if missing
+        run: |
+          if [ ! -f ./gradlew ]; then
+            gradle wrapper --gradle-version 8.7
+          fi
+          chmod +x gradlew
+
+      - name: Download MediaPipe Selfie Multiclass Segmentation Model
+        run: |
+          mkdir -p app/src/main/assets
+          curl -L -o app/src/main/assets/selfie_multiclass_256x256.tflite \
+            https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug
+
+      - name: Upload PORTCAM Final APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PORTCAM-Sarotech-Final-APK
+          path: app/build/outputs/apk/debug/*.apk
+          
